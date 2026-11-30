@@ -76,6 +76,19 @@ counts the XP of completed quests waiting to be handed in, or says "enough for 4
 copies already share, only when a number changes, and at most every 15 seconds. Brothers on an older version
 show no %.
 
+## Deaths
+
+Deaths are recorded in the chronicle and counted in Rivalry, except in battlegrounds and arenas (you die all the
+time there). Battleground deaths recorded by older versions are left out too, by zone name.
+
+## Don't release with a loot roll open
+
+If you die in a dungeon or raid while a loot roll is still open and you release, you can't loot the item when you
+come back in (a game bug). So when you die with a roll open, a big red **DON'T RELEASE!** warning shows until the
+roll is over, and then tells you it's safe. While it's up, the Release Spirit button is covered: clicking it asks
+whether to release anyway, and only **Unlock Release** lets you click the real button. `/fost rollwarntest` shows
+the warning for 15 seconds.
+
 ## Brothers and alts
 
 Add **one character per brother** (Settings tab, or `/fost brother add`). When his addon says hello it
@@ -103,6 +116,7 @@ person (`/fost name`, or Settings), and defaults to the first name of their firs
 - `/fost rolls`: read the Loot History now and show which item rolls were recorded (and why not)
 - `/fost ilvltest`: diagnostic, the item levels of your gear as Rivalry sees them
 - `/fost synctest`: diagnostic, why a brother shows as offline (who was heard, friends list, ignored senders)
+- `/fost rollwarntest`: show the "don't release, loot roll open" warning for 15 seconds
 - `/fost questtest`: diagnostic, shows what the game says about your quests and quest items
 - `/fost loottest`: diagnostic, prints what the game's Loot History lets addons read
 - `/fost dump Name[.key]`, `/fost globals text`: diagnostics, show the structure of other addons' data tables

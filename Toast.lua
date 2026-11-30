@@ -144,7 +144,7 @@ local function EntryToast(e)
     local where = e.zone and (" in " .. e.zone) or ""
     if e.kind == "level" then
         return ("%s reached level %s!"):format(who, tostring(e.level or "?")), where ~= "" and where:sub(5) or nil
-    elseif e.kind == "death" then
+    elseif e.kind == "death" and ns.CountsAsDeath(e) then
         return ("%s died%s"):format(who, where), e.level and ("at level " .. e.level) or nil
     elseif e.kind == "boss" then
         return ("%s defeated %s"):format(who, e.name or "a boss"), e.zone

@@ -110,7 +110,8 @@ function ns.ComputeRivalry(from, to)
         if e.kind == "level" and (not to or t < to) then Level(e.author, e.level) end
         if (not from or t >= from) and (not to or t < to) then
             local k = e.kind
-            if k == "death" then S(e.author).deaths = S(e.author).deaths + 1
+            if k == "death" then
+                if ns.CountsAsDeath(e) then S(e.author).deaths = S(e.author).deaths + 1 end
             elseif k == "boss" then S(e.author).bosses = S(e.author).bosses + 1
             elseif k == "loot" then
                 if ns.IsEpicLoot(e) then S(e.author).loot = S(e.author).loot + 1 end

@@ -87,7 +87,40 @@ ns.On("PLAYER_LEVEL_UP", function(level)
     ns.AddEntry("level", { level = level or (UnitLevel("player") + 1), zone = Zone() })
 end)
 
+-- Battlegrounds and arenas: deaths there don't go in the chronicle (you die all
+-- the time in PvP). By zone name too, for entries recorded before 0.5.5 and by
+-- brothers on older versions, and for when the instance type is a secret.
+local PVP_ZONES = {
+    ["Warsong Gulch"] = true, ["Arathi Basin"] = true, ["Alterac Valley"] = true,
+    ["Eye of the Storm"] = true, ["Strand of the Ancients"] = true, ["Isle of Conquest"] = true,
+    ["Nagrand Arena"] = true, ["Blade's Edge Arena"] = true, ["Ruins of Lordaeron"] = true,
+    ["Dalaran Arena"] = true, ["The Ring of Valor"] = true,
+}
+function ns.IsPvPZone(zone)
+    return type(zone) == "string" and PVP_ZONES[zone] == true
+end
+
+function ns.InBattleground()
+    local _, instanceType = IsInInstance()
+    if not ns.IsSecret(instanceType) and (instanceType == "pvp" or instanceType == "arena") then return true end
+    if UnitInBattleground then
+        local bg = UnitInBattleground("player")
+        if bg ~= nil and not ns.IsSecret(bg) then return true end
+    end
+    if IsActiveBattlefieldArena then
+        local arena = IsActiveBattlefieldArena()
+        if not ns.IsSecret(arena) and arena then return true end
+    end
+    return ns.IsPvPZone(Zone())
+end
+
+-- Does this entry count as a death (chronicle, Rivalry, pop-ups)?
+function ns.CountsAsDeath(e)
+    return e.kind == "death" and not ns.IsPvPZone(e.zone)
+end
+
 ns.On("PLAYER_DEAD", function()
+    if ns.InBattleground() then return end
     local with = ns.BrothersInGroup()
     ns.AddEntry("death", { level = UnitLevel("player"), zone = Zone(), with = #with > 0 and with or nil })
 end)

@@ -49,7 +49,7 @@ function ns.BuildChronicleRows()
                 firstMax = e.id
                 text = text .. " |cffffc742- first brother to " .. MAX_LEVEL .. "!|r"
             end
-        elseif e.kind == "death" then
+        elseif e.kind == "death" and ns.CountsAsDeath(e) then
             local dk = ns.People.GroupKey(e.author) -- deaths count per person, all characters
             deaths[dk] = (deaths[dk] or 0) + 1
             text = ("|cffff6060%s died|r%s (level %s), death #%d%s"):format(

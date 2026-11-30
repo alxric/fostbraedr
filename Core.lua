@@ -300,6 +300,7 @@ commands.help = function()
     print("  /fost questtest - what the game tells us about your quests and quest items")
     print("  /fost ilvltest - item levels of your gear, as Rivalry sees them")
     print("  /fost synctest - why a brother shows as offline")
+    print("  /fost rollwarntest - preview the 'don't release, loot roll open' warning")
     print("  /fost lootquality N - loot quality to record (4 = epic)")
     print("  /fost version")
 end
@@ -419,6 +420,11 @@ end
 commands.synctest = function()
     local ok, err = pcall(ns.SyncTest)
     if not ok then ns.Print("Sync test failed: %s", tostring(err)) end
+end
+
+commands.rollwarntest = function()
+    local ok, err = pcall(ns.RollWarningTest)
+    if not ok then ns.Print("Roll warning test failed: %s", tostring(err)) end
 end
 
 commands.ilvltest = function()
