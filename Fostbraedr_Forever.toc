@@ -2,7 +2,7 @@
 ## Title: Fostbraedr
 ## Notes: Family chronicle and rivalry tracker for brothers playing together.
 ## Author: Alexander Rickardsson
-## Version: 0.5.5
+## Version: 0.6.0
 ## SavedVariables: FostbraedrDB
 ## IconTexture: Interface\Icons\Achievement_Zone_HowlingFjord_01
 ## AddonCompartmentFunc: Fostbraedr_OnAddonCompartmentClick
@@ -20,6 +20,7 @@ Sync.lua
 Family.lua
 Names.lua
 Rivalry.lua
+Recruit.lua
 QuestItems.lua
 Toast.lua
 RollWarning.lua
@@ -29,6 +30,7 @@ RivalryUI.lua
 FamilyUI.lua
 NamesUI.lua
 QuestItemsUI.lua
+RecruitUI.lua
 SettingsUI.lua
 Minimap.lua
 Diagnostics.lua

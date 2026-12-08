@@ -21,6 +21,8 @@ local function ClassName(classFile)
         or (classFile and (classFile:sub(1, 1) .. classFile:sub(2):lower())) or nil
 end
 
+ns.ClassColor, ns.ClassName = ClassColor, ClassName
+
 function ns.TimeAgo(seconds)
     if seconds < 90 then return "just now" end
     if seconds < 3600 then return ("%d min ago"):format(seconds / 60) end

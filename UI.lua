@@ -13,6 +13,7 @@ local TABS = {
     { key = "family",    title = "Family",    icon = "Interface\\Icons\\INV_Misc_GroupNeedMore", build = "BuildFamilyTab" },
     { key = "frames",    title = "Frames",    icon = "Interface\\Icons\\INV_Misc_Spyglass_03", build = "BuildFramesTab" },
     { key = "questitems", title = "Quest items", icon = "Interface\\Icons\\INV_Misc_Bag_08", build = "BuildQuestItemsTab" },
+    { key = "recruit",   title = "Recruit",   icon = "Interface\\Icons\\INV_Misc_Note_02", build = "BuildRecruitTab" },
     { key = "settings",  title = "Settings",  icon = "Interface\\Icons\\INV_Misc_Gear_01", build = "BuildSettingsTab" },
 }
 
@@ -241,10 +242,16 @@ ns.Listen("PEER_OFFLINE", UpdateOnline)
 ns.Listen("BROTHERS_CHANGED", UpdateOnline)
 ns.Listen("PEOPLE_CHANGED", UpdateOnline)
 
-function ns.ShowWindow()
+-- tabKey (optional): open on that tab, e.g. "recruit".
+function ns.ShowWindow(tabKey)
     if not ns.db then return end
     if not frame then CreateMainFrame() end
     frame:Show()
+    if tabKey then
+        for i, tab in ipairs(frame.tabs) do
+            if tab.def.key == tabKey then SelectTab(i) break end
+        end
+    end
 end
 
 function ns.HideWindow()

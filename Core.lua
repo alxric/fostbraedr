@@ -19,12 +19,15 @@ local DEFAULTS = {
         toasts = true,      -- pop-up notices (false = chat)
         pokes = true,       -- receive pokes
         toastSound = true,  -- sounds with pop-up notices (pokes always play)
+        recruit = {},       -- Recruit tab: guild, focus, times, need, extra, whisper (see Recruit.lua)
         names = { enabled = false, raidFrames = true, partyFrames = true, mode = "all" }, -- see Names.lua
         -- status = "custom status text" (nil when unset)    -- record loot of this quality and up (4 = epic); mounts always
     },
     entries = {},           -- [id] = entry, id = "Author#n" (see Chronicle.lua)
     counters = {},          -- [author] = highest entry counter
     pending = {},           -- stats not yet written as a tally entry
+    recruitRecent = {},     -- people we grouped with: [name key] = { name, class, level, zone, guild, seen, skipped }
+    recruitPosts = {},      -- last recruitment post per channel: [channel] = time
     lootSeen = {},          -- Loot History drops already turned into roll entries: [key] = time
     myChars = {},           -- ["First Last"] = true for every character on this account
     peers = {},             -- ["First Last"] = { lastSeen, version, level, zone, class } (from sync)
@@ -296,6 +299,7 @@ commands.help = function()
     print("  /fost poke Name [message] - poke a brother")
     print("  /fost toasts - pop-up notices on/off")
     print("  /fost pokes - receiving pokes on/off")
+    print("  /fost recruit - open the Recruit tab")
     print("  /fost stats - your quests, gold and time so far")
     print("  /fost questtest - what the game tells us about your quests and quest items")
     print("  /fost ilvltest - item levels of your gear, as Rivalry sees them")
@@ -421,6 +425,8 @@ commands.synctest = function()
     local ok, err = pcall(ns.SyncTest)
     if not ok then ns.Print("Sync test failed: %s", tostring(err)) end
 end
+
+commands.recruit = function() ns.ShowWindow("recruit") end
 
 commands.rollwarntest = function()
     local ok, err = pcall(ns.RollWarningTest)

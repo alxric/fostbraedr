@@ -76,6 +76,28 @@ counts the XP of completed quests waiting to be handed in, or says "enough for 4
 copies already share, only when a number changes, and at most every 15 seconds. Brothers on an older version
 show no %.
 
+## Recruit
+
+The **Recruit** tab helps you find people for your guild. The recruit list is shared: your brothers see who's on
+it, who asked them, when, and the notes, so two of you never whisper the same person.
+
+- **Recruit list:** at the top, players you've grouped with in the last 3 days who aren't in a guild (or whose
+  guild couldn't be seen). **Add** the good ones, **Skip** the rest. After a dungeon, a pop-up tells you when
+  there's someone new to rate. Below that is the list itself, with status (on the list, asked, invited, maybe
+  later, joined, not interested) and notes.
+- **Find players:** a `/who` for a level range and, if you like, a zone, showing only players without a guild.
+  The game returns at most 50 players per search.
+- **Message:** describe your guild (what kind, when you play, who you're looking for) and pick one of three
+  ready-made channel messages, then post it in General, Trade or LookingForGroup with one click. Each channel
+  is limited to one post per 5 minutes so it doesn't turn into spam. The whisper for single players is set up
+  here too.
+
+Click a player to write a note, whisper them (the message is filled in and you can change it first), send a
+guild invite, or mark them as "later" or "no". Whispering marks them as asked; "X has joined the guild" and
+declined invites update the list by themselves. The game only allows `/who`, whispers, channel posts and
+invites from a click, so the addon never sends anything on its own, and it can't whisper from inside a
+dungeon. `/fost recruit` opens the tab.
+
 ## Deaths
 
 Deaths are recorded in the chronicle and counted in Rivalry, except in battlegrounds and arenas (you die all the
@@ -111,6 +133,7 @@ person (`/fost name`, or Settings), and defaults to the first name of their firs
 - `/fost status [text]`: set your status for the family (no text clears it)
 - `/fost poke Name [message]`: poke a brother (his first name is enough)
 - `/fost toasts`, `/fost pokes`: turn pop-up notices / receiving pokes on or off
+- `/fost recruit`: open the Recruit tab
 - `/fost stats`: your quests, gold and time so far
 - `/fost lootquality N`: lowest item quality recorded as notable loot (default 4 = epic; mounts always)
 - `/fost rolls`: read the Loot History now and show which item rolls were recorded (and why not)

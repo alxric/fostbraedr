@@ -1,5 +1,5 @@
 -- Fostbraedr: pop-up notices ("toasts") in the window's flat style.
--- ns.Notify(text, kind, { detail, icon, sound, force }) shows one; when toasts are
+-- ns.Notify(text, kind, { detail, icon, sound, force, tab }) shows one (tab: window tab a click opens); when toasts are
 -- turned off it prints to chat instead (force = toast even when turned off).
 local ADDON, ns = ...
 local T = ns.Theme
@@ -94,7 +94,7 @@ local function NewToast()
     t.detail:SetWordWrap(false)
     t:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     t:SetScript("OnClick", function(self, button)
-        if button == "LeftButton" then ns.ShowWindow() end
+        if button == "LeftButton" then ns.ShowWindow(self.tab) end
         Release(self)
     end)
     return t
@@ -112,6 +112,7 @@ local function ShowToast(text, kind, opts)
     if kind == "death" then t.icon:SetTexCoord(0, 1, 0, 1) else t.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
     t.text:SetText(text)
     t.detail:SetText(opts.detail or "")
+    t.tab = opts.tab
     t.text:ClearAllPoints()
     if opts.detail then
         t.text:SetPoint("TOPLEFT", t.icon, "TOPRIGHT", 10, -1)

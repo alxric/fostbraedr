@@ -47,7 +47,7 @@ env.C_DateAndTime = { GetSecondsUntilWeeklyReset = function() return 86400 end }
 env.PlaySoundFile = function() return false end
 env.RAID_CLASS_COLORS = { WARRIOR = { r = 0.78, g = 0.61, b = 0.43 } }
 env.LOCALIZED_CLASS_NAMES_MALE = { WARRIOR = "Warrior" }
-for _, f in ipairs({ "QuestItems.lua", "Theme.lua", "Toast.lua", "RollWarning.lua", "UI.lua", "ChronicleUI.lua", "RivalryUI.lua", "FamilyUI.lua", "NamesUI.lua", "QuestItemsUI.lua", "SettingsUI.lua", "Minimap.lua" }) do
+for _, f in ipairs({ "QuestItems.lua", "Theme.lua", "Toast.lua", "RollWarning.lua", "UI.lua", "ChronicleUI.lua", "RivalryUI.lua", "FamilyUI.lua", "NamesUI.lua", "QuestItemsUI.lua", "RecruitUI.lua", "SettingsUI.lua", "Minimap.lua" }) do
     local ch = assert(loadfile("./" .. f)); setfenv(ch, env); ch("Fostbraedr", ns)
 end
 A.fire("PLAYER_LOGIN")
@@ -116,11 +116,34 @@ env.ClearCursor = function() end
 env.C_Container = { GetContainerItemInfo = function() return { itemID = 5 } end, PickupContainerItem = function() end }
 for _, r in ipairs(qrows) do
     local rowFrame = Mock("row")
-    rowInits[#rowInits](rowFrame, r) -- Quest items is the last tab with a list
+    rowInits[#rowInits - 2](rowFrame, r) -- Quest items comes before the Recruit tab's two lists
     rowFrame.scripts.OnEnter(rowFrame)
     rowFrame.scripts.OnClick(rowFrame)
     rowFrame.scripts.OnLeave(rowFrame)
 end
+-- recruit tab: every view, rows, selecting a player, channels
+env.GetChannelList = function() return 1, "General - Westfall", false, 2, "Trade - City", false end
+env.SendChatMessage = function() end
+local recruitTab
+for _, tab in ipairs(frame.tabs) do if tab.def.key == "recruit" then recruitTab = tab end end
+assert(recruitTab, "recruit tab missing")
+ns.db.recruitRecent["mate one"] = { name = "Mate One", class = "PRIEST", level = 20, zone = "Westfall", seen = env.GetServerTime() }
+ns.Recruit.Set("Sigrid Axe", { class = "MAGE", level = 21, note = "nice" })
+ns.Recruit.Set("Olaf Shield", { status = "no" })
+local rrows = ns.BuildRecruitRows()
+assert(#rrows == 5, "heading, mate, heading, 2 candidates; got " .. #rrows)
+local R = recruitTab.panel.recruit
+for _, r in ipairs(rrows) do
+    local rowFrame = Mock("row")
+    rowInits[#rowInits - 1](rowFrame, r)
+    rowInits[#rowInits - 1](rowFrame, r)
+    if not r.heading then rowFrame.scripts.OnClick(rowFrame) end
+end
+assert(R.selected and R.selected.name == "Olaf Shield")
+for _, v in ipairs({ "find", "message", "list" }) do R.Show(v) end
+R.Select({ name = "Mate One", classFile = "PRIEST", level = 20 })
+R.Select(nil)
+recruitTab.panel:Refresh()
 -- copyable text window
 ns.ShowTextWindow("Test", "line 1\n|cnIQ4:|Hitem:5::::|h[X]|h|r | y")
 ns.ShowTextWindow("Again", "reuse")
