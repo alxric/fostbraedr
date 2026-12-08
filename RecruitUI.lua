@@ -313,23 +313,10 @@ function ns.BuildRecruitTab(panel)
     local findView = View("find", true)
     local lvlLabel = T.Text(findView, 12, T.colors.muted)
     lvlLabel:SetPoint("TOPLEFT", 0, -5)
-    lvlLabel:SetText("Level")
-    local minLvl = T.Input(findView, "")
-    minLvl:SetSize(40, 24)
-    minLvl:SetNumeric(true)
-    minLvl:SetMaxLetters(2)
-    minLvl:SetPoint("LEFT", lvlLabel, "RIGHT", 8, 0)
-    local toLabel = T.Text(findView, 12, T.colors.muted)
-    toLabel:SetPoint("LEFT", minLvl, "RIGHT", 6, 0)
-    toLabel:SetText("to")
-    local maxLvl = T.Input(findView, "")
-    maxLvl:SetSize(40, 24)
-    maxLvl:SetNumeric(true)
-    maxLvl:SetMaxLetters(2)
-    maxLvl:SetPoint("LEFT", toLabel, "RIGHT", 6, 0)
+    lvlLabel:SetText(("Level %d players without a guild, in"):format(R().MAX_LEVEL))
     local zone = T.Input(findView, "Zone (empty = anywhere)")
     zone:SetSize(190, 24)
-    zone:SetPoint("LEFT", maxLvl, "RIGHT", 12, 0)
+    zone:SetPoint("LEFT", lvlLabel, "RIGHT", 8, 0)
     local here = T.Button(findView, "Here", 50, 24)
     here:SetPoint("LEFT", zone, "RIGHT", 4, 0)
     here:SetScript("OnClick", function() zone:SetText(ns.Zone() or "") end)
@@ -344,16 +331,8 @@ function ns.BuildRecruitTab(panel)
     findList:SetPoint("BOTTOMRIGHT")
     local setFindRows = MakeList(findList, tab)
 
-    local function DefaultLevels()
-        if minLvl:GetText() == "" and maxLvl:GetText() == "" then
-            local lvl = UnitLevel("player") or 1
-            minLvl:SetText(tostring(math.max(1, lvl - 5)))
-            maxLvl:SetText(tostring(lvl + 5))
-        end
-    end
-
     search:SetScript("OnClick", function()
-        local ok, info = R().Search({ minLevel = minLvl:GetText(), maxLevel = maxLvl:GetText(), zone = zone:GetText() })
+        local ok, info = R().Search({ zone = zone:GetText() })
         if ok then
             findStatus:SetText(("Searching: /who %s ..."):format(info))
         else
@@ -366,7 +345,7 @@ function ns.BuildRecruitTab(panel)
         local rows = {}
         if res then
             findStatus:SetText(("/who %s: %d found, %d without a guild%s"):format(res.query, res.total, #res.players,
-                res.total >= 50 and T.Muted(" (the game shows at most 50: narrow the levels or pick a zone)") or ""))
+                res.total >= 50 and T.Muted(" (the game shows at most 50: pick a zone)") or ""))
             for i, p in ipairs(res.players) do
                 local c = R().Get(p.name)
                 local info = LevelClass(p.level, p.classFile, p.class)
@@ -377,7 +356,7 @@ function ns.BuildRecruitTab(panel)
             end
         end
         setFindRows(rows, res and "Nobody without a guild in that search." or
-            "Search for players without a guild. Pick a level range and, if you like, a zone.")
+            ("Search for level %d players without a guild, anywhere or in one zone."):format(R().MAX_LEVEL))
     end
 
     ---------------------------------------------------------------------------
@@ -526,7 +505,6 @@ function ns.BuildRecruitTab(panel)
             setListRows(ns.BuildRecruitRows(),
                 "Nobody yet. Players without a guild that you group with show up here,\nor find some under Find players.")
         elseif current == "find" then
-            DefaultLevels()
             RefreshFind()
         else
             RefreshMessage()

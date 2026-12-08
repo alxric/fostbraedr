@@ -89,8 +89,9 @@ A.env.C_FriendList = {
     SendWho = function(q) query = q end, SetWhoToUi = function(v) toUi = v end,
     GetNumWhoResults = function() return #results end, GetWhoInfo = function(i) return results[i] end,
 }
-assert(RA.Search({ minLevel = "35", maxLevel = "25", zone = "Duskwood" }))
-assert(query == '25-35 z-"Duskwood"', query)
+assert(RA.Search({ zone = "Duskwood" }))
+assert(query == '60-60 z-"Duskwood"', query)
+assert(RA.WhoQuery({ minLevel = "35", maxLevel = "25" }) == "25-35")
 assert(toUi == true)
 A.fire("WHO_LIST_UPDATE")
 assert(toUi == false, "/who goes back to normal afterwards")

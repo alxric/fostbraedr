@@ -85,7 +85,7 @@ it, who asked them, when, and the notes, so two of you never whisper the same pe
   guild couldn't be seen). **Add** the good ones, **Skip** the rest. After a dungeon, a pop-up tells you when
   there's someone new to rate. Below that is the list itself, with status (on the list, asked, invited, maybe
   later, joined, not interested) and notes.
-- **Find players:** a `/who` for a level range and, if you like, a zone, showing only players without a guild.
+- **Find players:** a `/who` for level 60 players, anywhere or in one zone, showing only those without a guild.
   The game returns at most 50 players per search.
 - **Message:** describe your guild (what kind, when you play, who you're looking for) and pick one of three
   ready-made channel messages, then post it in General, Trade or LookingForGroup with one click. Each channel

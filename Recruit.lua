@@ -29,6 +29,8 @@ local STATUS_ORDER = { new = 1, asked = 2, invited = 3, later = 4, joined = 5, n
 local NOTE_MAX = 120
 local RECENT_KEEP = 3 * 86400       -- forget groupmates after 3 days
 local RECENT_MAX = 80
+local MAX_LEVEL = 60                -- Find players only looks for max-level players
+R.MAX_LEVEL = MAX_LEVEL
 local POST_COOLDOWN = 5 * 60        -- per channel, so you don't spam it
 R.NOTE_MAX, R.POST_COOLDOWN = NOTE_MAX, POST_COOLDOWN
 
@@ -308,7 +310,9 @@ R.WhoQuery = WhoQuery
 function R.Search(opts)
     local F = C_FriendList
     if not (F and F.SendWho) then return false, "this client has no /who for addons" end
-    local query = WhoQuery(opts or {})
+    opts = opts or {}
+    local query = WhoQuery({ minLevel = opts.minLevel or MAX_LEVEL, maxLevel = opts.maxLevel or MAX_LEVEL,
+                             zone = opts.zone, class = opts.class })
     if F.SetWhoToUi then F.SetWhoToUi(true) end
     whoPending = { query = query, time = GetTime() }
     local ok, err = pcall(F.SendWho, query)
