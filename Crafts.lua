@@ -308,6 +308,7 @@ local function Call(fn, ...)
     if not (api and api[fn]) then return nil end
     local ok, v = pcall(api[fn], CALLER, ...)
     if ok and type(v) == "number" then return v end
+    return nil  -- always one value, so callers can pass it straight to tostring()
 end
 
 function C.AuctionPrice(itemID) return Call("GetAuctionPriceByItemID", itemID) end
