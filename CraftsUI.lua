@@ -259,10 +259,9 @@ function ns.BuildCraftsTab(panel)
                 T.Hex("5ad973", gain .. " make a profit"), #all - priced))
         end
 
-        if state == "missing" then
-            notice:SetText(T.Hex("ff6060", "Auctionator isn't installed or is turned off. This tab takes its prices from Auctionator, so without it costs and profit can't be worked out."))
-        elseif state == "old" then
-            notice:SetText(T.Hex("ff6060", "This version of Auctionator doesn't share its prices with other addons. Update Auctionator to see costs and profit."))
+        local problem = ns.Crafts.AuctionatorProblem()
+        if problem then
+            notice:SetText(T.Hex("ff6060", problem))
         elseif #all > 0 and priced == 0 then
             notice:SetText(T.Accent("Auctionator has no prices for these yet: scan the auction house with Auctionator, then come back."))
         else

@@ -49,16 +49,56 @@ ns.version = "0.8.1"
 N.Check()
 assert(#shown == 2 and st.seenVersion == "0.8.1", "an update with no news: no window, but recorded")
 
--- The real notes: the current version has an entry, and the body reads as text.
+-- The real notes: the newest entry isn't for a version after the .toc's (a bugfix
+-- release needs no news), entries are newest first, and every block reads as text.
 local real = assert(loadfile("./News.lua"))
 local env2 = setmetatable({ C_Timer = { After = function() end } }, { __index = A.env })
 local ns2 = setmetatable({ On = function() end }, { __index = ns })
 setfenv(real, env2); real("Fostbraedr", ns2)
-local toc = io.open("Fostbraedr_Forever.toc"):read("*a")
-local tocVersion = toc:match("## Version: (%S+)")
-assert(ns2.News.ENTRIES[1].version == tocVersion, "News.lua's newest entry is for the .toc version " .. tocVersion)
-ns.Theme = ns.Theme or { Accent = function(s) return s end, Muted = function(s) return s end, Hex = function(_, s) return s end }
-local text = ns2.News.Text({ ns2.News.ENTRIES[1] })
-assert(text:find("Auctionator") and text:find("How to use it") and not text:find("#"), "headings rendered")
-assert(text:find("don't have Auctionator", 1, true), "warns when Auctionator is missing")
+local RN = ns2.News
+local tocVersion = io.open("Fostbraedr_Forever.toc"):read("*a"):match("## Version: (%S+)")
+assert(ns.Sync.CompareVersions(RN.ENTRIES[1].version, tocVersion) <= 0, "no news for a version newer than the .toc")
+for i = 2, #RN.ENTRIES do
+    assert(ns.Sync.CompareVersions(RN.ENTRIES[i - 1].version, RN.ENTRIES[i].version) > 0, "entries newest first")
+end
+local function Kinds(blocks)
+    local t = {}
+    for i, b in ipairs(blocks) do t[i] = b.kind end
+    return table.concat(t, ",")
+end
+-- Auctionator: missing / too old / fine
+A.env.Auctionator = nil
+local blocks = RN.Blocks({ RN.ENTRIES[1] })
+assert(blocks[1].kind == "hero" and blocks[1].version == RN.ENTRIES[1].version)
+assert(Kinds(blocks):find("heading,step,step,step,heading"), "steps under a heading: " .. Kinds(blocks))
+assert(blocks[#blocks].kind == "warning" and blocks[#blocks].text:find("isn't installed"), "missing Auctionator")
+for _, b in ipairs(blocks) do assert(not (b.text or ""):find("^#"), "no raw markup") end
+A.env.Auctionator = {}
+blocks = RN.Blocks({ RN.ENTRIES[1] })
+assert(blocks[#blocks].kind == "warning" and blocks[#blocks].text:find("Update Auctionator"), "old Auctionator")
+A.env.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() end } } }
+blocks = RN.Blocks({ RN.ENTRIES[1] })
+assert(blocks[#blocks].kind ~= "warning", "no warning when Auctionator works")
+-- two versions in one window: a hero each, with a gap between
+local two = RN.Blocks({ { version = "0.8.0", title = "B", body = { "x" } }, { version = "0.7.0", title = "A", body = { "y" } } })
+assert(Kinds(two) == "hero,text,gap,gap,hero,text", Kinds(two))
+
+-- Downgrades keep the newer record, so going back up doesn't repeat the news.
+N.ENTRIES = { { version = "0.8.0", title = "c", body = {} } }
+st.seenVersion = "0.8.0"
+shown = {}
+ns.version = "0.7.0"
+N.Check()
+assert(st.seenVersion == "0.8.0", "downgrade keeps the record")
+ns.version = "0.8.0"
+N.Check()
+assert(#shown == 0, "no repeat after going back up")
+
+-- The login hook runs Check a few seconds after login.
+st.seenVersion = "0.7.0"
+ns.version = "0.8.0"
+A.fire("PLAYER_LOGIN")
+assert(#shown == 0, "not straight away")
+sim.Run(6)
+assert(#shown == 1 and st.seenVersion == "0.8.0", "shown after the delay")
 print("ALL OK")

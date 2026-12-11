@@ -303,6 +303,18 @@ function C.AuctionatorState()
     return "missing"
 end
 
+-- What's wrong with Auctionator, as a sentence for the player (nil when it's fine).
+function C.AuctionatorProblem()
+    local state = C.AuctionatorState()
+    if state == "missing" then
+        return "Auctionator isn't installed or is turned off. The Crafts tab takes its prices from Auctionator, "
+            .. "so without it costs and profit can't be worked out."
+    elseif state == "old" then
+        return "This version of Auctionator doesn't share its prices with other addons. "
+            .. "Update Auctionator to see costs and profit."
+    end
+end
+
 local function Call(fn, ...)
     local api = API()
     if not (api and api[fn]) then return nil end

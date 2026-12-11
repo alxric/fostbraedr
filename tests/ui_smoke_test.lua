@@ -14,6 +14,7 @@ local function Mock(kind)
         if k == "GetWidth" then return function() return 600 end end
         if k == "GetText" then return function() return t.__text or "" end end
         if k == "SetText" then return function(self, v) self.__text = v end end
+        if k == "SetShown" then return function(self, v) self.__shown = v and true or false end end
         if k == "IsEnabled" or k == "IsVisible" or k == "IsShown" then return function() return true end end
         if k == "SetScript" then return function(self, n, f) self.scripts[n] = f end end
         if k == "GetScript" then return function(self, n) return self.scripts[n] end end
@@ -186,7 +187,19 @@ local nw = env.FostbraedrNewsWindow
 assert(nw, "news window missing")
 nw.open.scripts.OnClick(nw.open)
 assert(ns.db.settings.lastTabKey == "crafts", "the button opens the Crafts tab")
-ns.ShowNews(ns.News.Pending("0.6.1", "0.7.0"))
+assert(nw.open.__shown ~= false and nw.open.label.__text == "Open Crafts tab", "main button")
+-- no tab: no main button; several versions; /fost news on a release shows the newest few
+ns.ShowNews({ { version = "0.7.0", title = "T", body = { "#H", "1. one", "", "text" } } })
+assert(nw.open.__shown == false, "no tab, no button")
+local saved = ns.News.ENTRIES
+ns.News.ENTRIES = { { version = "0.7.0", title = "B", tab = "crafts", body = {} }, { version = "0.6.0", title = "A", body = {} } }
+ns.version = "0.7.0"
+ns.ShowNews()
+assert(#nw.blocks == 4 and nw.blocks[4].text == "A", "both versions")
+ns.News.ENTRIES = {}
+ns.ShowNews()   -- nothing to show: no error
+ns.News.ENTRIES = saved
+ns.version = "dev"
 -- copyable text window
 ns.ShowTextWindow("Test", "line 1\n|cnIQ4:|Hitem:5::::|h[X]|h|r | y")
 ns.ShowTextWindow("Again", "reuse")

@@ -210,22 +210,32 @@ function T.PlainText(text)
     return text
 end
 
+-- A movable dialog in the window style (dark panel, black edge, closes with Escape).
+function T.Dialog(name, width, height)
+    local f = CreateFrame("Frame", name, UIParent)
+    f:SetSize(width, height)
+    f:SetPoint("CENTER")
+    f:SetFrameStrata("DIALOG")
+    f:SetToplevel(true)
+    f:SetClampedToScreen(true)
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    T.Panel(f, T.colors.bg, { 0, 0, 0, 1 })
+    local shadow = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+    shadow:SetColorTexture(0, 0, 0, 0.35)
+    shadow:SetPoint("TOPLEFT", -4, 4)
+    shadow:SetPoint("BOTTOMRIGHT", 4, -4)
+    table.insert(UISpecialFrames, name)
+    return f
+end
+
 local textWindow
 function ns.ShowTextWindow(title, text)
     if not textWindow then
-        local f = CreateFrame("Frame", "FostbraedrTextWindow", UIParent)
-        f:SetSize(640, 420)
-        f:SetPoint("CENTER")
-        f:SetFrameStrata("DIALOG")
-        f:SetToplevel(true)
-        f:SetClampedToScreen(true)
-        f:SetMovable(true)
-        f:EnableMouse(true)
-        f:RegisterForDrag("LeftButton")
-        f:SetScript("OnDragStart", f.StartMoving)
-        f:SetScript("OnDragStop", f.StopMovingOrSizing)
-        T.Panel(f, T.colors.bg, { 0, 0, 0, 1 })
-        table.insert(UISpecialFrames, "FostbraedrTextWindow")
+        local f = T.Dialog("FostbraedrTextWindow", 640, 420)
 
         f.title = T.Text(f, 14, T.colors.accent)
         f.title:SetPoint("TOPLEFT", 14, -10)
