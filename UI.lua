@@ -14,6 +14,7 @@ local TABS = {
     { key = "frames",    title = "Frames",    icon = "Interface\\Icons\\INV_Misc_Spyglass_03", build = "BuildFramesTab" },
     { key = "questitems", title = "Quest items", icon = "Interface\\Icons\\INV_Misc_Bag_08", build = "BuildQuestItemsTab" },
     { key = "recruit",   title = "Recruit",   icon = "Interface\\Icons\\INV_Misc_Note_02", build = "BuildRecruitTab" },
+    { key = "crafts",    title = "Crafts",    icon = "Interface\\Icons\\Trade_LeatherWorking", build = "BuildCraftsTab" },
     { key = "settings",  title = "Settings",  icon = "Interface\\Icons\\INV_Misc_Gear_01", build = "BuildSettingsTab" },
 }
 

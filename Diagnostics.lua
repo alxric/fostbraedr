@@ -335,3 +335,54 @@ end
 
 function ns.Dump(path) RunInWindow("Dump " .. tostring(path), DumpBody, path) end
 function ns.Globals(text) RunInWindow("Globals: " .. tostring(text), GlobalsBody, text) end
+
+-------------------------------------------------------------------------------
+-- /fost crafttest: which profession and Auctionator APIs this client has, and
+-- what we read from the open profession window. Run it with a profession open.
+-------------------------------------------------------------------------------
+local function CraftTestBody(Out)
+    local function Has(tbl, names)
+        local out = {}
+        for _, n in ipairs(names) do out[#out + 1] = n .. ((tbl and tbl[n]) and "" or " (missing)") end
+        return table.concat(out, ", ")
+    end
+    Out("C_TradeSkillUI: %s", C_TradeSkillUI and Has(C_TradeSkillUI, { "GetAllRecipeIDs", "GetRecipeInfo", "GetRecipeSchematic",
+        "GetBaseProfessionInfo", "GetTradeSkillLine", "GetRecipeItemLink", "GetRecipeNumReagents", "IsTradeSkillLinked", "IsNPCCrafting" }) or "doesn't exist")
+    Out("Classic functions: %s", Has(_G, { "GetNumTradeSkills", "GetTradeSkillInfo", "GetTradeSkillItemLink", "GetTradeSkillNumMade",
+        "GetTradeSkillReagentInfo", "GetTradeSkillReagentItemLink", "GetTradeSkillLine" }))
+
+    local state = ns.Crafts.AuctionatorState()
+    Out("Auctionator: %s", state == "ok" and "found" or state == "old" and "found, but no price API" or "not loaded")
+    local api = Auctionator and Auctionator.API and Auctionator.API.v1
+    if api then
+        Out("Auctionator API: %s", Has(api, { "GetAuctionPriceByItemID", "GetVendorPriceByItemID", "GetAuctionAgeByItemID", "RegisterForDBUpdate" }))
+    end
+
+    local prof, list = ns.Crafts.ReadOpenWindow()
+    if not prof then
+        Out("Open profession window: none we can read (%s). Open one and run this again.", tostring(list))
+    else
+        Out("Open profession: %s, %d recipes read", prof, #list)
+        for i, r in ipairs(list) do
+            if i > 8 then Out("  ... %d more", #list - 8) break end
+            local mats = {}
+            for _, m in ipairs(r.mats) do
+                mats[#mats + 1] = ("%dx %d (AH %s, vendor %s)"):format(m.count, m.id,
+                    tostring(ns.Crafts.AuctionPrice(m.id)), tostring(ns.Crafts.VendorPrice(m.id)))
+            end
+            Out("  item %d x%d-%d, AH %s, age %s: %s", r.item, r.min, r.max, tostring(ns.Crafts.AuctionPrice(r.item)),
+                tostring(ns.Crafts.PriceAge(r.item)), table.concat(mats, "; "))
+        end
+    end
+
+    local books = ns.Crafts.Books()
+    for who, profs in pairs(books) do
+        for p, book in pairs(profs) do
+            local n = 0
+            for _ in pairs(book) do n = n + 1 end
+            Out("Saved: %s, %s: %d recipes", who, p, n)
+        end
+    end
+end
+
+function ns.CraftTest() RunInWindow("Craft test", CraftTestBody) end

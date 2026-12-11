@@ -98,6 +98,27 @@ declined invites update the list by themselves. The game only allows `/who`, whi
 invites from a click, so the addon never sends anything on its own, and it can't whisper from inside a
 dungeon. `/fost recruit` opens the tab.
 
+## Crafts
+
+The **Crafts** tab lists everything you and your brothers can craft, sorted by how much profit each item makes
+on the auction house.
+
+- **Recipes:** open a profession window (Leatherworking, for example) and the addon reads the recipes you know.
+  Do this once per profession, and again after learning new recipes. Your brothers' recipes reach you through
+  sync once they've done the same. A profession window that isn't yours (a linked one, or an NPC's) is ignored.
+- **Prices** come from **[Auctionator](https://www.curseforge.com/wow/addons/auctionator)**: scan the
+  auction house with it as usual, and the tab uses its prices. Materials use the cheaper of the auction house
+  price and the vendor price (Auctionator learns vendor prices when you visit a vendor). Without Auctionator
+  the tab still lists the recipes, but it says at the top that there are no prices, and profit can't be
+  worked out.
+- **Profit** is the crafted item's lowest auction house price, times how many one craft makes, minus the
+  auction house's 5% cut, minus the materials. The deposit isn't counted. Items with a material nobody sells,
+  or that nobody sells themselves, go at the bottom with a "?".
+
+Hover a row for the materials and what each costs. Filter by profession, or show only profitable items.
+`/fost crafts` opens the tab; `/fost crafttest` shows what the game and Auctionator report for the open
+profession window.
+
 ## Deaths
 
 Deaths are recorded in the chronicle and counted in Rivalry, except in battlegrounds and arenas (you die all the
@@ -134,6 +155,8 @@ person (`/fost name`, or Settings), and defaults to the first name of their firs
 - `/fost poke Name [message]`: poke a brother (his first name is enough)
 - `/fost toasts`, `/fost pokes`: turn pop-up notices / receiving pokes on or off
 - `/fost recruit`: open the Recruit tab
+- `/fost crafts`: open the Crafts tab
+- `/fost crafttest`: diagnostic, what the game and Auctionator report for the open profession window
 - `/fost stats`: your quests, gold and time so far
 - `/fost lootquality N`: lowest item quality recorded as notable loot (default 4 = epic; mounts always)
 - `/fost rolls`: read the Loot History now and show which item rolls were recorded (and why not)

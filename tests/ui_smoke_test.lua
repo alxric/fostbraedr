@@ -47,7 +47,7 @@ env.C_DateAndTime = { GetSecondsUntilWeeklyReset = function() return 86400 end }
 env.PlaySoundFile = function() return false end
 env.RAID_CLASS_COLORS = { WARRIOR = { r = 0.78, g = 0.61, b = 0.43 } }
 env.LOCALIZED_CLASS_NAMES_MALE = { WARRIOR = "Warrior" }
-for _, f in ipairs({ "QuestItems.lua", "Theme.lua", "Toast.lua", "RollWarning.lua", "UI.lua", "ChronicleUI.lua", "RivalryUI.lua", "FamilyUI.lua", "NamesUI.lua", "QuestItemsUI.lua", "RecruitUI.lua", "SettingsUI.lua", "Minimap.lua" }) do
+for _, f in ipairs({ "QuestItems.lua", "Theme.lua", "Toast.lua", "RollWarning.lua", "UI.lua", "ChronicleUI.lua", "RivalryUI.lua", "FamilyUI.lua", "NamesUI.lua", "QuestItemsUI.lua", "RecruitUI.lua", "CraftsUI.lua", "SettingsUI.lua", "Minimap.lua" }) do
     local ch = assert(loadfile("./" .. f)); setfenv(ch, env); ch("Fostbraedr", ns)
 end
 A.fire("PLAYER_LOGIN")
@@ -116,7 +116,7 @@ env.ClearCursor = function() end
 env.C_Container = { GetContainerItemInfo = function() return { itemID = 5 } end, PickupContainerItem = function() end }
 for _, r in ipairs(qrows) do
     local rowFrame = Mock("row")
-    rowInits[#rowInits - 2](rowFrame, r) -- Quest items comes before the Recruit tab's two lists
+    rowInits[#rowInits - 3](rowFrame, r) -- Quest items, then the Recruit tab's two lists, then Crafts
     rowFrame.scripts.OnEnter(rowFrame)
     rowFrame.scripts.OnClick(rowFrame)
     rowFrame.scripts.OnLeave(rowFrame)
@@ -135,8 +135,8 @@ assert(#rrows == 5, "heading, mate, heading, 2 candidates; got " .. #rrows)
 local R = recruitTab.panel.recruit
 for _, r in ipairs(rrows) do
     local rowFrame = Mock("row")
-    rowInits[#rowInits - 1](rowFrame, r)
-    rowInits[#rowInits - 1](rowFrame, r)
+    rowInits[#rowInits - 2](rowFrame, r)
+    rowInits[#rowInits - 2](rowFrame, r)
     if not r.heading then rowFrame.scripts.OnClick(rowFrame) end
 end
 assert(R.selected and R.selected.name == "Olaf Shield")
@@ -144,6 +144,28 @@ for _, v in ipairs({ "find", "message", "list" }) do R.Show(v) end
 R.Select({ name = "Mate One", classFile = "PRIEST", level = 20 })
 R.Select(nil)
 recruitTab.panel:Refresh()
+-- crafts tab: no Auctionator, then with prices; rows, tooltip, filters
+local craftsTab
+for _, tab in ipairs(frame.tabs) do if tab.def.key == "crafts" then craftsTab = tab end end
+assert(craftsTab, "crafts tab missing")
+craftsTab.panel:Refresh()
+ns.AddEntry("craft", { who = ns.me, prof = "Leatherworking", add = { [100] = "1-1;1:2,2:1", [101] = "2-2;3:1" } })
+ns.AddEntry("craft", { who = "Thorgrim Stormfjord", prof = "Tailoring", add = { [200] = "1-1;9:4" } })
+env.Auctionator = { API = { v1 = {
+    GetAuctionPriceByItemID = function(_, id) return ({ [1] = 100, [2] = 50, [100] = 1000, [101] = 30, [200] = 5000 })[id] end,
+    GetVendorPriceByItemID = function() return nil end,
+    GetAuctionAgeByItemID = function() return 2 end } } }
+craftsTab.panel:Refresh()
+local crows = ns.BuildCraftRows()
+assert(#crows == 3, "three crafted items, got " .. #crows)
+for _, r in ipairs(crows) do
+    local rowFrame = Mock("row")
+    rowInits[#rowInits](rowFrame, r)
+    rowInits[#rowInits](rowFrame, r)
+    rowFrame.scripts.OnEnter(rowFrame)
+    rowFrame.scripts.OnLeave(rowFrame)
+end
+assert(ns.ShortMoney(-12345) == "-1|cffffd700g|r 23|cffc7c7cfs|r")
 -- copyable text window
 ns.ShowTextWindow("Test", "line 1\n|cnIQ4:|Hitem:5::::|h[X]|h|r | y")
 ns.ShowTextWindow("Again", "reuse")

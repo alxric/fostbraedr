@@ -300,6 +300,8 @@ commands.help = function()
     print("  /fost toasts - pop-up notices on/off")
     print("  /fost pokes - receiving pokes on/off")
     print("  /fost recruit - open the Recruit tab")
+    print("  /fost crafts - open the Crafts tab (crafting profit)")
+    print("  /fost crafttest - what the game and Auctionator tell us about your open profession")
     print("  /fost stats - your quests, gold and time so far")
     print("  /fost questtest - what the game tells us about your quests and quest items")
     print("  /fost ilvltest - item levels of your gear, as Rivalry sees them")
@@ -427,6 +429,12 @@ commands.synctest = function()
 end
 
 commands.recruit = function() ns.ShowWindow("recruit") end
+commands.crafts = function() ns.ShowWindow("crafts") end
+
+commands.crafttest = function()
+    local ok, err = pcall(ns.CraftTest)
+    if not ok then ns.Print("Craft test failed: %s", tostring(err)) end
+end
 
 commands.rollwarntest = function()
     local ok, err = pcall(ns.RollWarningTest)
