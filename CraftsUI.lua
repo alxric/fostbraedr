@@ -4,8 +4,9 @@
 local ADDON, ns = ...
 
 local ROW_HEIGHT = 26
-local COL = { name = 0, crafters = 236, cost = 336, sell = 422, profit = 508 }
-local MONEY_W = 84
+-- The list is about 587px wide (panel minus the scrollbar); keep the last column well inside it.
+local COL = { name = 0, crafters = 220, cost = 318, sell = 400, profit = 482 }
+local MONEY_W = 82                  -- right edge of Profit: 482 + 82 = 564
 
 local filter = { prof = nil, profitable = false }
 local MAX_PROF_BUTTONS = 7          -- "All" plus this many fit the 600px row
