@@ -185,8 +185,25 @@ D.env.C_TradeSkillUI.IsNPCCrafting = function() return true end
 D.env.C_TradeSkillUI.GetAllRecipeIDs = function() return { 9 } end
 D.fire("TRADE_SKILL_SHOW"); sim.Run(3)
 assert(not D.ns.Crafts.Books()["Brokk Stormfjord"].Blacksmithing[709], "NPC crafting window ignored")
+D.env.C_TradeSkillUI.IsNPCCrafting = function() return false end
+-- a required reagent not loaded yet: the recipe is skipped
+D.env.C_TradeSkillUI.GetAllRecipeIDs = function() return { 5 } end
+D.env.C_TradeSkillUI.GetRecipeSchematic = function(id)
+    return { outputItemID = 705, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = {
+        { required = true, reagentType = 1, quantityRequired = 2, reagents = { { itemID = 11 } } },
+        { required = true, reagentType = 1, quantityRequired = 1, reagents = {} } } }
+end
+D.fire("TRADE_SKILL_SHOW"); sim.Run(3)
+assert(not D.ns.Crafts.Books()["Brokk Stormfjord"].Blacksmithing[705], "half-read modern recipe skipped")
+-- the modern API lists nothing usable: fall back to the classic functions
+D.env.C_TradeSkillUI.GetRecipeInfo = function() return { learned = false } end
+OpenWindow(D, "Blacksmithing", { { item = 720, min = 1, max = 1, mats = { { 11, 1 } } } })
+assert(D.ns.Crafts.Books()["Brokk Stormfjord"].Blacksmithing[720], "classic fallback")
 
--- 12. Your own recipe is the one shown when a brother knows the same item differently.
+-- 12. Your own recipe is the one shown when a brother knows the same item differently
+-- (Aaron sorts before Ragnar, so this isn't just alphabetical).
+A.ns.db.entries["Aaron Stormfjord#1"] = { id = "Aaron Stormfjord#1", author = "Aaron Stormfjord", n = 1, time = 2^41,
+    kind = "craft", prof = "Leatherworking", add = { [100] = "1-1;9:9" } }
 ah[5] = 1
 local list2 = C.List()
 for _, r in ipairs(list2) do

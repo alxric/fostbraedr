@@ -59,6 +59,11 @@ end
 -- Before 0.7.0 the last tab was saved as an index into this order.
 local OLD_ORDER = { "chronicle", "rivalry", "family", "frames", "questitems", "recruit", "settings" }
 
+-- The tab to open on: saved by key, or (saved before 0.7.0) an old index.
+function ns.SavedTabKey(st)
+    return st.lastTabKey or OLD_ORDER[st.lastTab or 1]
+end
+
 local function TabIndex(key)
     for i, tab in ipairs(frame.tabs) do
         if tab.def.key == key then return i end
@@ -245,7 +250,7 @@ local function CreateMainFrame()
 
     RestorePosition()
     local st = ns.db.settings
-    local key = st.lastTabKey or OLD_ORDER[st.lastTab or 1]
+    local key = ns.SavedTabKey(st)
     st.lastTab = nil
     SelectTab(TabIndex(key) or 1)
 end

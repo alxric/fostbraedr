@@ -176,6 +176,9 @@ assert(#prows == 1 and prows[1].craft.item == 100, "one profitable, got " .. #pr
 -- the last tab is saved by key; an old saved index means the old tab order
 ns.ShowWindow("crafts")
 assert(ns.db.settings.lastTabKey == "crafts")
+assert(ns.SavedTabKey({ lastTab = 7 }) == "settings", "old Settings index still opens Settings")
+assert(ns.SavedTabKey({ lastTab = 6 }) == "recruit")
+assert(ns.SavedTabKey({ lastTab = 7, lastTabKey = "crafts" }) == "crafts", "the key wins")
 -- copyable text window
 ns.ShowTextWindow("Test", "line 1\n|cnIQ4:|Hitem:5::::|h[X]|h|r | y")
 ns.ShowTextWindow("Again", "reuse")
