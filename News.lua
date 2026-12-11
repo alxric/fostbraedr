@@ -234,6 +234,12 @@ local function CreateWindow()
         local box = CreateFrame("Frame", nil, p)
         local bad = T.colors.bad
         T.Panel(box, { bad[1], bad[2], bad[3], 0.10 }, { bad[1], bad[2], bad[3], 0.5 })
+        -- the text belongs to the box, so the tint is drawn behind it, not over it
+        box.text = T.Text(box, 12, T.colors.text)
+        box.text:SetPoint("TOPLEFT", 12, -10)
+        box.text:SetWidth(TEXT_W - 24)
+        box.text:SetJustifyH("LEFT")
+        box.text:SetSpacing(3)
         return box
     end)
     return f
@@ -268,7 +274,9 @@ local function Layout(f, blocks)
             local sub = Text(11, T.colors.muted, 54, TEXT_W - 54)
             sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -5)
             sub:SetText("New in version " .. b.version)
-            y = y + 40 + 16
+            -- a long title wraps: the block grows with it
+            local textH = (title:GetStringHeight() or 20) + 5 + (sub:GetStringHeight() or 12) + 2
+            y = y + math.max(40, textH) + 16
         elseif b.kind == "heading" then
             y = y + (prev == "gap" and 2 or 12)
             local fs = Text(10, T.colors.accent, 0, TEXT_W)
@@ -292,10 +300,8 @@ local function Layout(f, blocks)
         elseif b.kind == "warning" then
             y = y + 6
             local box = f.boxes.Get()
-            local fs = Text(12, T.colors.text, 12, TEXT_W - 24)
-            fs:SetPoint("TOPLEFT", 12, -(y + 10))
-            fs:SetText(b.text)
-            local h = (fs:GetStringHeight() or 16) + 20
+            box.text:SetText(b.text)
+            local h = (box.text:GetStringHeight() or 16) + 20
             box:ClearAllPoints()
             box:SetPoint("TOPLEFT", 0, -y)
             box:SetSize(TEXT_W, h)
