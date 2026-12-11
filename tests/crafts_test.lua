@@ -120,12 +120,19 @@ assert(B.ns.Crafts.Books()["Ragnar Stormfjord"].Leatherworking[5] == nil)
 -- 8. Nobody writes someone else's recipe book: an entry from Thorgrim claiming
 -- to be Ragnar's counts as Thorgrim's, and doesn't make Ragnar's scans re-add.
 local before = CraftEntries(A)
-A.ns.Sync.Accept({ author = "Thorgrim Stormfjord", n = 500, time = 2^40, kind = "craft", who = "Ragnar Stormfjord",
+A.ns.Sync.Accept({ author = "Thorgrim Stormfjord", n = 500, time = A.env.GetServerTime(), kind = "craft", who = "Ragnar Stormfjord",
     prof = "Leatherworking", add = { [100] = "1-1;9:9" } })
 assert(A.ns.Crafts.Books()["Ragnar Stormfjord"].Leatherworking[100].mats[1].id == 1, "Ragnar's own recipe stays")
 OpenWindow(A, "Leatherworking", more)
 OpenWindow(A, "Leatherworking", more)
 assert(CraftEntries(A) == before + 1, "rescans add nothing")
+
+-- 8b. A forged entry as us, dated far in the future, can't make rescans add entries forever.
+A.ns.Sync.Accept({ author = "Ragnar Stormfjord", n = 400, time = 9e15, kind = "craft", prof = "Leatherworking", add = { [100] = "1-1;666:999" } })
+before = CraftEntries(A)
+OpenWindow(A, "Leatherworking", more)
+OpenWindow(A, "Leatherworking", more)
+assert(CraftEntries(A) == before, "future-dated entry ignored")
 
 -- 9. Junk keys and numbers from the wire never break the list.
 A.ns.Sync.Accept({ author = "Thorgrim Stormfjord", n = 501, time = 5, kind = "craft", prof = "Leatherworking",
@@ -202,7 +209,7 @@ assert(D.ns.Crafts.Books()["Brokk Stormfjord"].Blacksmithing[720], "classic fall
 
 -- 12. Your own recipe is the one shown when a brother knows the same item differently
 -- (Aaron sorts before Ragnar, so this isn't just alphabetical).
-A.ns.db.entries["Aaron Stormfjord#1"] = { id = "Aaron Stormfjord#1", author = "Aaron Stormfjord", n = 1, time = 2^41,
+A.ns.db.entries["Aaron Stormfjord#1"] = { id = "Aaron Stormfjord#1", author = "Aaron Stormfjord", n = 1, time = A.env.GetServerTime() + 60,
     kind = "craft", prof = "Leatherworking", add = { [100] = "1-1;9:9" } }
 ah[5] = 1
 local list2 = C.List()

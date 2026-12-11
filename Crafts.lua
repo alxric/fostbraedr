@@ -5,8 +5,10 @@
 -- data so brothers' recipes sync like everything else. An entry only carries
 -- the recipes that are new or changed since the last one:
 --   { prof = "Leatherworking", add = { [itemID] = "min-max;reagentID:count,..." } }
--- A character's recipe book is the union of the entries he wrote himself
--- (newest wins per item); nobody can write someone else's.
+-- A character's recipe book is the union of the entries authored as him (newest
+-- wins per item). Sync relays entries between brothers and trusts the family not
+-- to forge authors; entries dated in the future are ignored so a bad clock (or a
+-- forged entry) can't outrank your own rescans forever.
 -- Recipes are only ever added, so a partly filtered recipe list does no harm.
 --
 -- Prices: from Auctionator's saved scan data (Auctionator.API.v1). Without
@@ -208,9 +210,10 @@ end
 -------------------------------------------------------------------------------
 -- [char] = { [prof] = { [itemID] = recipe } }
 function C.Books()
-    local entries = {}
+    local entries, latest = {}, GetServerTime() + 86400
     for _, e in pairs(ns.db.entries) do
-        if e.kind == "craft" and type(e.author) == "string" and CleanProf(e.prof) and type(e.add) == "table" then
+        if e.kind == "craft" and type(e.author) == "string" and CleanProf(e.prof) and type(e.add) == "table"
+            and type(e.time) == "number" and e.time <= latest then
             entries[#entries + 1] = e
         end
     end

@@ -38,7 +38,7 @@ end
 local function CrafterText(row)
     local names = {}
     for i, c in ipairs(row.crafters) do
-        names[i] = c == ns.me and "You" or ns.People.DisplayName(c)
+        names[i] = c == ns.me and "You" or (ns.People.DisplayName(c):gsub("|", ""))
     end
     return table.concat(names, ", ")
 end
