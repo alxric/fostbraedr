@@ -4,8 +4,9 @@
 -- recipes while it's open). Stored as hidden "craft" entries in the chronicle
 -- data so brothers' recipes sync like everything else. An entry only carries
 -- the recipes that are new or changed since the last one:
---   { who = "First Last", prof = "Leatherworking", add = { [itemID] = "min-max;reagentID:count,..." } }
--- A character's recipe book is the union of his entries (newest wins per item).
+--   { prof = "Leatherworking", add = { [itemID] = "min-max;reagentID:count,..." } }
+-- A character's recipe book is the union of the entries he wrote himself
+-- (newest wins per item); nobody can write someone else's.
 -- Recipes are only ever added, so a partly filtered recipe list does no harm.
 --
 -- Prices: from Auctionator's saved scan data (Auctionator.API.v1). Without
@@ -19,6 +20,9 @@ local CALLER = "Fostbraedr"         -- Auctionator wants a caller id on every AP
 local AH_CUT = 0.05                 -- the auction house keeps 5% of the sale
 local PER_ENTRY = 30                -- recipes per entry, to keep sync messages small
 local MAX_REAGENTS = 12
+local MAX_ID = 2^31 - 1             -- item IDs are 32-bit; anything bigger is junk
+local MAX_COUNT = 1000              -- reagents per craft / items made per craft
+local PROF_MAX = 40
 C.AH_CUT = AH_CUT
 
 local function ItemIDFromLink(link)
@@ -28,6 +32,19 @@ end
 local function Plain(v)
     if v == nil or ns.IsSecret(v) then return nil end
     return v
+end
+
+-- A whole, positive item ID (rejects NaN, inf, fractions and junk keys from the wire).
+function C.ValidID(id)
+    return type(id) == "number" and id >= 1 and id <= MAX_ID and id == math.floor(id)
+end
+
+-- Profession names come from brothers' clients: plain text, short.
+local function CleanProf(p)
+    if type(p) ~= "string" then return nil end
+    p = p:gsub("|", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if p == "" or #p > PROF_MAX then return nil end
+    return p
 end
 
 -------------------------------------------------------------------------------
@@ -47,7 +64,9 @@ function C.Decode(s)
     if not lo or lo < 1 or hi < lo or hi > 100 then return nil end
     local mats = {}
     for id, count in rest:gmatch("(%d+):(%d+)") do
-        mats[#mats + 1] = { id = tonumber(id), count = tonumber(count) }
+        id, count = tonumber(id), tonumber(count)
+        if not C.ValidID(id) or count < 1 or count > MAX_COUNT then return nil end
+        mats[#mats + 1] = { id = id, count = count }
     end
     if #mats == 0 or #mats > MAX_REAGENTS then return nil end
     return { min = lo, max = hi, mats = mats }
@@ -106,10 +125,13 @@ local function ReadModern(out)
                     r = { item = s.outputItemID, min = s.quantityMin or 1, max = s.quantityMax or s.quantityMin or 1, mats = {} }
                     for _, slot in ipairs(s.reagentSlotSchematics or {}) do
                         -- basic (required) reagents only; optional/finishing ones don't count
-                        local basic = slot.required or slot.reagentType == 1
-                        local first = slot.reagents and slot.reagents[1]
-                        if basic and first and first.itemID and (slot.quantityRequired or 0) > 0 then
-                            r.mats[#r.mats + 1] = { id = first.itemID, count = slot.quantityRequired }
+                        if slot.required or slot.reagentType == 1 then
+                            local first = slot.reagents and slot.reagents[1]
+                            if first and first.itemID and (slot.quantityRequired or 0) > 0 then
+                                r.mats[#r.mats + 1] = { id = first.itemID, count = slot.quantityRequired }
+                            else
+                                r.incomplete = true
+                            end
                         end
                     end
                 end
@@ -123,7 +145,7 @@ local function ReadModern(out)
                     for i = 1, T.GetRecipeNumReagents(id) or 0 do
                         local _, _, count = T.GetRecipeReagentInfo(id, i)
                         local mat = T.GetRecipeReagentItemLink and ItemIDFromLink(T.GetRecipeReagentItemLink(id, i))
-                        if mat and count then r.mats[#r.mats + 1] = { id = mat, count = count } end
+                        if mat and count then r.mats[#r.mats + 1] = { id = mat, count = count } else r.incomplete = true end
                     end
                 end
             end
@@ -148,7 +170,7 @@ local function ReadClassic(out)
                 for j = 1, GetTradeSkillNumReagents(i) or 0 do
                     local _, _, count = GetTradeSkillReagentInfo(i, j)
                     local mat = ItemIDFromLink(GetTradeSkillReagentItemLink(i, j))
-                    if mat and count then r.mats[#r.mats + 1] = { id = mat, count = count } end
+                    if mat and count then r.mats[#r.mats + 1] = { id = mat, count = count } else r.incomplete = true end
                 end
                 if #r.mats > 0 then out[#out + 1] = r end
             end
@@ -163,8 +185,21 @@ function C.ReadOpenWindow()
     if ViewingOthers() then return nil, "someone else's profession" end
     local prof = ProfessionName()
     if not prof then return nil, "no profession name" end
-    local list = {}
-    if not ReadModern(list) then ReadClassic(list) end
+    local raw = {}
+    if not ReadModern(raw) or #raw == 0 then
+        raw = {}
+        ReadClassic(raw)
+    end
+    -- Keep recipes we read completely (a reagent not loaded yet would understate the
+    -- cost) and that survive a round trip; one recipe per item, the first one listed.
+    local list, seen = {}, {}
+    for _, r in ipairs(raw) do
+        if not r.incomplete and not seen[r.item] and C.ValidID(r.item) and C.Decode(C.Encode(r)) then
+            seen[r.item] = true
+            r.incomplete = nil
+            list[#list + 1] = r
+        end
+    end
     return prof, list
 end
 
@@ -175,7 +210,7 @@ end
 function C.Books()
     local entries = {}
     for _, e in pairs(ns.db.entries) do
-        if e.kind == "craft" and type(e.who) == "string" and type(e.prof) == "string" and type(e.add) == "table" then
+        if e.kind == "craft" and type(e.author) == "string" and CleanProf(e.prof) and type(e.add) == "table" then
             entries[#entries + 1] = e
         end
     end
@@ -186,15 +221,15 @@ function C.Books()
     end)
     local books = {}
     for _, e in ipairs(entries) do
-        local who = ns.NormalizeName(e.who)
-        if who then
-            books[who] = books[who] or {}
-            local book = books[who][e.prof] or {}
-            books[who][e.prof] = book
-            for item, s in pairs(e.add) do
-                local r = tonumber(item) and C.Decode(s)
-                if r then book[tonumber(item)] = r end
-            end
+        -- the author's own recipes only: nobody writes another character's book
+        local who, prof = e.author, CleanProf(e.prof)
+        books[who] = books[who] or {}
+        local book = books[who][prof] or {}
+        books[who][prof] = book
+        for key, s in pairs(e.add) do
+            local item = tonumber(key)
+            local r = C.ValidID(item) and C.Decode(s)
+            if r then book[item] = r end
         end
     end
     return books
@@ -214,12 +249,12 @@ function C.Record(prof, list)
             add[r.item] = s
             count = count + 1
             if count % PER_ENTRY == 0 then
-                ns.AddEntry("craft", { who = me, prof = prof, add = add })
+                ns.AddEntry("craft", { prof = prof, add = add })
                 add = {}
             end
         end
     end
-    if next(add) then ns.AddEntry("craft", { who = me, prof = prof, add = add }) end
+    if next(add) then ns.AddEntry("craft", { prof = prof, add = add }) end
     if count > 0 then ns.Fire("CRAFTS_CHANGED") end
     return count
 end
@@ -297,15 +332,24 @@ function C.List()
             for item, r in pairs(book) do
                 local row = byItem[item]
                 if not row then
-                    row = { item = item, prof = prof, recipe = r, crafters = {} }
+                    row = { item = item, crafters = {}, recipes = {} }
                     byItem[item] = row
                 end
                 row.crafters[#row.crafters + 1] = who
+                row.recipes[who] = { recipe = r, prof = prof }
             end
         end
     end
     local list = {}
     for _, row in pairs(byItem) do
+        table.sort(row.crafters, function(a, b)
+            local am, bm = a == ns.me, b == ns.me
+            if am ~= bm then return am end
+            return a < b
+        end)
+        -- your own recipe if you know it, else the first crafter's
+        local pick = row.recipes[row.crafters[1]]
+        row.recipe, row.prof, row.recipes = pick.recipe, pick.prof, nil
         local r = row.recipe
         row.cost, row.missing, row.mats = 0, 0, {}
         for _, m in ipairs(r.mats) do
@@ -320,11 +364,6 @@ function C.List()
             row.income = math.floor(row.sell * row.made * (1 - AH_CUT))
             if row.missing == 0 then row.profit = row.income - row.cost end
         end
-        table.sort(row.crafters, function(a, b)
-            local am, bm = a == ns.me, b == ns.me
-            if am ~= bm then return am end
-            return a < b
-        end)
         list[#list + 1] = row
     end
     -- known profit first (highest first), then those we can't work out

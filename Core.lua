@@ -13,7 +13,7 @@ local DEFAULTS = {
     settings = {
         brothers = {},      -- ["First Last"] = true
         window = {},        -- point, relPoint, x, y
-        lastTab = 1,
+        -- lastTabKey = "chronicle"   -- tab the window opened on last (lastTab: old index)
         minimap = { angle = 225, hide = false },
         lootQuality = 4,
         toasts = true,      -- pop-up notices (false = chat)
@@ -327,7 +327,7 @@ commands.stats = function()
     local t = ns.StatTotals()[ns.me] or {}
     local timeline, snapshots = 0, 0
     for _, e in pairs(ns.db.entries) do
-        if e.kind == "tally" then snapshots = snapshots + 1 else timeline = timeline + 1 end
+        if e.kind == "tally" then snapshots = snapshots + 1 elseif ns.TIMELINE_KINDS[e.kind] then timeline = timeline + 1 end
     end
     ns.Print("%s: %d quests, %s earned, %d min played, %d min with brothers.",
         ns.me or "?", t.quests or 0, ns.FormatMoney(t.gold), t.minutes or 0, t.together or 0)

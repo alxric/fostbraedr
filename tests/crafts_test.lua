@@ -102,7 +102,7 @@ assert(by[102].profit == 150)
 assert(by[103].missing == 1 and by[103].profit == nil)
 -- brother's recipe 1001 shows too, with him as the crafter
 assert(by[1001] and by[1001].crafters[1] == "Thorgrim Stormfjord")
-assert(list[1].item == 1001 or list[1].item == 100)
+assert(list[1].item == 100, "highest profit first")
 assert(by[100].pos < by[102].pos and by[102].pos < by[101].pos and by[101].pos < by[103].pos, "sorted by profit")
 for i = 2, #list do
     local a, b = list[i - 1], list[i]
@@ -116,5 +116,83 @@ assert(#C.List() > 0)
 assert(C.Decode("1-1;") == nil and C.Decode("x") == nil and C.Decode("0-1;1:1") == nil and C.Decode(5) == nil)
 B.ns.Sync.Accept({ author = "Ragnar Stormfjord", n = 999, time = 1, kind = "craft", who = "Ragnar Stormfjord", prof = "Leatherworking", add = { [5] = "garbage", x = "1-1;1:1" } })
 assert(B.ns.Crafts.Books()["Ragnar Stormfjord"].Leatherworking[5] == nil)
+
+-- 8. Nobody writes someone else's recipe book: an entry from Thorgrim claiming
+-- to be Ragnar's counts as Thorgrim's, and doesn't make Ragnar's scans re-add.
+local before = CraftEntries(A)
+A.ns.Sync.Accept({ author = "Thorgrim Stormfjord", n = 500, time = 2^40, kind = "craft", who = "Ragnar Stormfjord",
+    prof = "Leatherworking", add = { [100] = "1-1;9:9" } })
+assert(A.ns.Crafts.Books()["Ragnar Stormfjord"].Leatherworking[100].mats[1].id == 1, "Ragnar's own recipe stays")
+OpenWindow(A, "Leatherworking", more)
+OpenWindow(A, "Leatherworking", more)
+assert(CraftEntries(A) == before + 1, "rescans add nothing")
+
+-- 9. Junk keys and numbers from the wire never break the list.
+A.ns.Sync.Accept({ author = "Thorgrim Stormfjord", n = 501, time = 5, kind = "craft", prof = "Leatherworking",
+    add = { nan = "1-1;2:3", inf = "1-1;2:3", ["1.5"] = "1-1;2:3", ["-5"] = "1-1;2:3", [7] = "1-1;2:" .. ("9"):rep(390) } })
+local tb = A.ns.Crafts.Books()["Thorgrim Stormfjord"].Leatherworking
+local n = 0
+for _ in pairs(tb) do n = n + 1 end
+assert(n == 1 and tb[100], "only Thorgrim's sane recipe is kept")
+assert(C.Decode("1-1;2:1001") == nil and C.Decode("1-1;4294967296:1") == nil and C.Decode("1-1;2:0") == nil)
+A.ns.Sync.Accept({ author = "Thorgrim Stormfjord", n = 502, time = 6, kind = "craft", prof = "|TInterface\\x:200|t", add = { [300] = "1-1;2:1" } })
+A.ns.Sync.Accept({ author = "Thorgrim Stormfjord", n = 503, time = 7, kind = "craft", prof = ("x"):rep(41), add = { [301] = "1-1;2:1" } })
+for _, p in ipairs(C.Professions()) do assert(not p:find("|", 1, true) and #p <= 40, "profession names are plain and short") end
+assert(#C.List() > 0)
+
+-- 10. Read problems: two recipes for one item, a reagent not loaded yet, nothing made.
+before = CraftEntries(A)
+local twin = { { item = 50, min = 1, max = 1, mats = { { 1, 2 } } }, { item = 50, min = 1, max = 1, mats = { { 2, 3 } } } }
+for _ = 1, 3 do OpenWindow(A, "Alchemy", twin) end
+assert(CraftEntries(A) == before + 1, "two recipes for one item: one entry, not one per scan")
+assert(C.Books()["Ragnar Stormfjord"].Alchemy[50].mats[1].id == 1, "the first one listed")
+local env = A.env
+OpenWindow(A, "Alchemy", { { item = 51, min = 1, max = 1, mats = { { 1, 2 }, { 2, 1 } } } })
+local saved = env.GetTradeSkillReagentItemLink
+assert(C.Books()["Ragnar Stormfjord"].Alchemy[51])
+before = CraftEntries(A)
+env.GetNumTradeSkills = function() return 2 end
+env.GetTradeSkillReagentItemLink = function(i, j) if j == 2 then return nil end return "item:1" end
+env.GetTradeSkillItemLink = function(i) return i == 2 and "item:52" or nil end
+env.GetTradeSkillNumReagents = function() return 2 end
+env.GetTradeSkillReagentInfo = function() return "mat", nil, 1, 0 end
+A.fire("TRADE_SKILL_SHOW"); sim.Run(3)
+assert(CraftEntries(A) == before and not C.Books()["Ragnar Stormfjord"].Alchemy[52], "half-read recipe skipped")
+env.GetTradeSkillReagentItemLink = saved
+OpenWindow(A, "Alchemy", { { item = 53, min = 0, max = 0, mats = { { 1, 1 } } } })
+OpenWindow(A, "Alchemy", { { item = 53, min = 0, max = 0, mats = { { 1, 1 } } } })
+assert(CraftEntries(A) == before, "a recipe we can't store is skipped, not re-added every scan")
+
+-- 11. The modern profession API (C_TradeSkillUI).
+local D = sim.NewClient("Brokk", "Stormfjord", function(f, l) return f .. " " .. l end)
+D.env.C_TradeSkillUI = {
+    GetBaseProfessionInfo = function() return { professionName = "Blacksmithing" } end,
+    GetAllRecipeIDs = function() return { 1, 2, 3, 4 } end,
+    GetRecipeInfo = function(id) return { learned = id ~= 3, isRecraft = id == 4 } end,
+    GetRecipeSchematic = function(id)
+        return { outputItemID = 700 + id, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = {
+            { required = true, reagentType = 1, quantityRequired = 3, reagents = { { itemID = 11 } } },
+            { required = false, reagentType = 0, quantityRequired = 1, reagents = { { itemID = 12 } } },  -- optional
+        } }
+    end,
+    IsNPCCrafting = function() return false end,
+}
+D.fire("TRADE_SKILL_SHOW"); sim.Run(3)
+local bs = D.ns.Crafts.Books()["Brokk Stormfjord"].Blacksmithing
+assert(bs[701] and bs[702] and not bs[703] and not bs[704], "learned, non-recraft recipes")
+assert(#bs[701].mats == 1 and bs[701].mats[1].id == 11 and bs[701].mats[1].count == 3, "optional reagents left out")
+D.env.C_TradeSkillUI.IsNPCCrafting = function() return true end
+D.env.C_TradeSkillUI.GetAllRecipeIDs = function() return { 9 } end
+D.fire("TRADE_SKILL_SHOW"); sim.Run(3)
+assert(not D.ns.Crafts.Books()["Brokk Stormfjord"].Blacksmithing[709], "NPC crafting window ignored")
+
+-- 12. Your own recipe is the one shown when a brother knows the same item differently.
+ah[5] = 1
+local list2 = C.List()
+for _, r in ipairs(list2) do
+    if r.item == 100 then
+        assert(r.crafters[1] == "Ragnar Stormfjord" and r.recipe.mats[1].id == 1, "own recipe wins")
+    end
+end
 
 print("ALL OK")

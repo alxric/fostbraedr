@@ -165,7 +165,17 @@ for _, r in ipairs(crows) do
     rowFrame.scripts.OnEnter(rowFrame)
     rowFrame.scripts.OnLeave(rowFrame)
 end
-assert(ns.ShortMoney(-12345) == "-1|cffffd700g|r 23|cffc7c7cfs|r")
+assert(ns.CraftMoney(-12345) == "-1|cffffd700g|r 23|cffc7c7cfs|r")
+assert(ns.ShortMoney(123456) == "12g", "Rivalry's money format untouched")
+-- filters: profession, profitable only (100: 950 - 250 = 700 profit; 101 and 200 have an unpriced material)
+assert(#ns.BuildCraftRows(nil, { prof = "Tailoring" }) == 1)
+assert(#ns.BuildCraftRows(nil, { prof = "Leatherworking" }) == 2)
+local prows = ns.BuildCraftRows(nil, { profitable = true })
+for _, r in ipairs(prows) do assert(r.craft.profit and r.craft.profit > 0) end
+assert(#prows == 1 and prows[1].craft.item == 100, "one profitable, got " .. #prows)
+-- the last tab is saved by key; an old saved index means the old tab order
+ns.ShowWindow("crafts")
+assert(ns.db.settings.lastTabKey == "crafts")
 -- copyable text window
 ns.ShowTextWindow("Test", "line 1\n|cnIQ4:|Hitem:5::::|h[X]|h|r | y")
 ns.ShowTextWindow("Again", "reuse")

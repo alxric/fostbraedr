@@ -8,9 +8,11 @@ local COL = { name = 0, crafters = 236, cost = 336, sell = 422, profit = 508 }
 local MONEY_W = 84
 
 local filter = { prof = nil, profitable = false }
+local MAX_PROF_BUTTONS = 7          -- "All" plus this many fit the 600px row
 
 -- "12g 34s", "34s 56c", "56c"; negative amounts get a minus sign.
-function ns.ShortMoney(copper)
+-- (Not ns.ShortMoney: that's Rivalry's whole-coin format.)
+local function Money(copper)
     if not copper then return "-" end
     local sign = copper < 0 and "-" or ""
     copper = math.floor(math.abs(copper) + 0.5)
@@ -20,6 +22,7 @@ function ns.ShortMoney(copper)
     if s > 0 then return ("%s%d%s %d%s"):format(sign, s, S, c, Cc) end
     return ("%s%d%s"):format(sign, c, Cc)
 end
+ns.CraftMoney = Money
 
 local function ItemName(id)
     local name, link
@@ -41,10 +44,12 @@ local function CrafterText(row)
 end
 
 -- Rows for the list, after the filter.
-function ns.BuildCraftRows(all)
+-- f: { prof, profitable } (default: the tab's filter)
+function ns.BuildCraftRows(all, f)
+    f = f or filter
     local rows = {}
     for _, r in ipairs(all or ns.Crafts.List()) do
-        local keep = (not filter.prof or r.prof == filter.prof) and (not filter.profitable or (r.profit and r.profit > 0))
+        local keep = (not f.prof or r.prof == f.prof) and (not f.profitable or (r.profit and r.profit > 0))
         if keep then rows[#rows + 1] = { craft = r, odd = #rows % 2 == 1 } end
     end
     return rows
@@ -62,17 +67,17 @@ local function Row_OnEnter(row)
         local left = ("%dx %s"):format(m.count, ItemName(m.id))
         local right
         if m.price then
-            right = ns.ShortMoney(m.price * m.count) .. (m.src == "vendor" and " (vendor)" or "")
+            right = Money(m.price * m.count) .. (m.src == "vendor" and " (vendor)" or "")
         else
             right = "|cffff6060no price|r"
         end
         GameTooltip:AddDoubleLine(left, right, 1, 1, 1, 1, 1, 1)
     end
-    GameTooltip:AddDoubleLine("Materials", ns.ShortMoney(r.cost) .. (r.missing > 0 and " + ?" or ""), 0.6, 0.6, 0.6, 1, 1, 1)
+    GameTooltip:AddDoubleLine("Materials", Money(r.cost) .. (r.missing > 0 and " + ?" or ""), 0.6, 0.6, 0.6, 1, 1, 1)
     local made = r.recipe.min == r.recipe.max and tostring(r.recipe.min) or (r.recipe.min .. "-" .. r.recipe.max)
     if r.sell then
-        GameTooltip:AddDoubleLine(("Sells for (%s made)"):format(made), ns.ShortMoney(r.sell) .. " each", 0.6, 0.6, 0.6, 1, 1, 1)
-        GameTooltip:AddDoubleLine("After the 5% auction house cut", ns.ShortMoney(r.income), 0.6, 0.6, 0.6, 1, 1, 1)
+        GameTooltip:AddDoubleLine("Auction house price", Money(r.sell) .. " each", 0.6, 0.6, 0.6, 1, 1, 1)
+        GameTooltip:AddDoubleLine(("After the 5%% cut (%s made)"):format(made), Money(r.income), 0.6, 0.6, 0.6, 1, 1, 1)
         if r.age then
             GameTooltip:AddLine(r.age == 0 and "Price seen in today's scan." or ("Price last seen %d day(s) ago."):format(r.age), 0.6, 0.6, 0.6)
         end
@@ -128,11 +133,11 @@ local function InitRow(row, data)
     local made = rc.max > 1 and T.Muted(" x" .. (rc.min == rc.max and rc.min or (rc.min .. "-" .. rc.max))) or ""
     row.name:SetText(ItemName(r.item) .. made)
     row.crafters:SetText(CrafterText(r))
-    row.cost:SetText(ns.ShortMoney(r.cost) .. (r.missing > 0 and "|cffff6060+?|r" or ""))
-    row.sell:SetText(r.sell and ns.ShortMoney(r.income) or T.Muted("none"))
+    row.cost:SetText(Money(r.cost) .. (r.missing > 0 and "|cffff6060+?|r" or ""))
+    row.sell:SetText(r.sell and Money(r.income) or T.Muted("none"))
     if r.profit then
         local c = r.profit > 0 and "5ad973" or "ff6060"
-        row.profit:SetText(T.Hex(c, ns.ShortMoney(r.profit)))
+        row.profit:SetText(T.Hex(c, Money(r.profit)))
     else
         row.profit:SetText(T.Muted("?"))
     end
@@ -179,7 +184,7 @@ function ns.BuildCraftsTab(panel)
     Head("Item", 30)
     Head("Crafted by", COL.crafters)
     Head("Materials", COL.cost, MONEY_W, true)
-    Head("Sells for", COL.sell, MONEY_W, true)
+    Head("After AH cut", COL.sell, MONEY_W, true)
     Head("Profit", COL.profit, MONEY_W, true)
 
     local scrollBox = CreateFrame("Frame", nil, panel, "WowScrollBoxList")
@@ -206,7 +211,9 @@ function ns.BuildCraftsTab(panel)
             if not still then filter.prof = nil end
         end
         local labels = { "All" }
-        for _, p in ipairs(profs) do labels[#labels + 1] = p end
+        for i, p in ipairs(profs) do
+            if i <= MAX_PROF_BUTTONS then labels[#labels + 1] = p end
+        end
         local step = math.floor(math.min(100, 600 / #labels))
         for i, label in ipairs(labels) do
             local b = profButtons[i]
@@ -258,7 +265,7 @@ function ns.BuildCraftsTab(panel)
         elseif #all > 0 and priced == 0 then
             notice:SetText(T.Accent("Auctionator has no prices for these yet: scan the auction house with Auctionator, then come back."))
         else
-            notice:SetText("Prices from your Auctionator scans; sale prices are after the 5% auction house cut. Hover a row for the materials.")
+            notice:SetText("Prices from your Auctionator scans. Hover a row for the materials and prices.")
         end
 
         if #all == 0 then

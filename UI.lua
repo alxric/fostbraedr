@@ -56,6 +56,15 @@ local function PaintNav(item)
     end
 end
 
+-- Before 0.7.0 the last tab was saved as an index into this order.
+local OLD_ORDER = { "chronicle", "rivalry", "family", "frames", "questitems", "recruit", "settings" }
+
+local function TabIndex(key)
+    for i, tab in ipairs(frame.tabs) do
+        if tab.def.key == key then return i end
+    end
+end
+
 local function SelectTab(index)
     if not frame.tabs[index] then index = 1 end
     for i, tab in ipairs(frame.tabs) do
@@ -68,7 +77,7 @@ local function SelectTab(index)
             if tab.panel.Refresh then tab.panel:Refresh() end
         end
     end
-    ns.db.settings.lastTab = index
+    ns.db.settings.lastTabKey = frame.tabs[index].def.key
 end
 
 local function CreateNavItem(parent, index, def)
@@ -235,7 +244,10 @@ local function CreateMainFrame()
     frame:SetScript("OnHide", function() PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE) end)
 
     RestorePosition()
-    SelectTab(ns.db.settings.lastTab or 1)
+    local st = ns.db.settings
+    local key = st.lastTabKey or OLD_ORDER[st.lastTab or 1]
+    st.lastTab = nil
+    SelectTab(TabIndex(key) or 1)
 end
 
 ns.Listen("PEER_ONLINE", UpdateOnline)
@@ -249,9 +261,8 @@ function ns.ShowWindow(tabKey)
     if not frame then CreateMainFrame() end
     frame:Show()
     if tabKey then
-        for i, tab in ipairs(frame.tabs) do
-            if tab.def.key == tabKey then SelectTab(i) break end
-        end
+        local i = TabIndex(tabKey)
+        if i then SelectTab(i) end
     end
 end
 
