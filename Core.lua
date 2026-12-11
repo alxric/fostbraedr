@@ -13,6 +13,7 @@ local DEFAULTS = {
     settings = {
         brothers = {},      -- ["First Last"] = true
         window = {},        -- point, relPoint, x, y
+        -- seenVersion = "0.7.0"     -- last version whose "What's new" was handled (see News.lua)
         -- lastTabKey = "chronicle"   -- tab the window opened on last (lastTab: old index)
         minimap = { angle = 225, hide = false },
         lootQuality = 4,
@@ -308,6 +309,7 @@ commands.help = function()
     print("  /fost synctest - why a brother shows as offline")
     print("  /fost rollwarntest - preview the 'don't release, loot roll open' warning")
     print("  /fost lootquality N - loot quality to record (4 = epic)")
+    print("  /fost news - what's new in this version")
     print("  /fost version")
 end
 
@@ -430,6 +432,7 @@ end
 
 commands.recruit = function() ns.ShowWindow("recruit") end
 commands.crafts = function() ns.ShowWindow("crafts") end
+commands.news = function() ns.ShowNews() end
 
 commands.crafttest = function()
     local ok, err = pcall(ns.CraftTest)

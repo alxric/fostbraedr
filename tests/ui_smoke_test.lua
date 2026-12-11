@@ -179,6 +179,14 @@ assert(ns.db.settings.lastTabKey == "crafts")
 assert(ns.SavedTabKey({ lastTab = 7 }) == "settings", "old Settings index still opens Settings")
 assert(ns.SavedTabKey({ lastTab = 6 }) == "recruit")
 assert(ns.SavedTabKey({ lastTab = 7, lastTabKey = "crafts" }) == "crafts", "the key wins")
+-- "What's new" window: shown, the button opens its tab, /fost news again
+ns.ShowWindow("chronicle")
+env.SlashCmdList.FOSTBRAEDR("news")
+local nw = env.FostbraedrNewsWindow
+assert(nw, "news window missing")
+nw.open.scripts.OnClick(nw.open)
+assert(ns.db.settings.lastTabKey == "crafts", "the button opens the Crafts tab")
+ns.ShowNews(ns.News.Pending("0.6.1", "0.7.0"))
 -- copyable text window
 ns.ShowTextWindow("Test", "line 1\n|cnIQ4:|Hitem:5::::|h[X]|h|r | y")
 ns.ShowTextWindow("Again", "reuse")

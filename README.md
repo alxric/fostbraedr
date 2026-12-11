@@ -31,6 +31,12 @@ Bump `## Version:` in `Fostbraedr_Forever.toc`, commit, then tag that commit wit
 the tag, e.g. `git tag v0.2.0 && git push origin v0.2.0`. GitHub Actions builds the zip (without `tests/`)
 and publishes the release. It refuses to release if the tag and the `.toc` version differ.
 
+## What's new
+
+After an update that brings something new, a **What's new** window shows once (a few seconds after logging
+in): what changed and how to use it, with a button to open the new tab. `/fost news` shows it again. The
+notes live in `News.lua`; add an entry there for each version worth telling your brothers about.
+
 ## Settings
 
 The **Settings** tab in the window has every option: which loot quality to record, pop-up notices and sounds, pokes, the minimap button, and your brother list. The commands below do the same from chat.
@@ -166,6 +172,7 @@ person (`/fost name`, or Settings), and defaults to the first name of their firs
 - `/fost questtest`: diagnostic, shows what the game says about your quests and quest items
 - `/fost loottest`: diagnostic, prints what the game's Loot History lets addons read
 - `/fost dump Name[.key]`, `/fost globals text`: diagnostics, show the structure of other addons' data tables
+- `/fost news`: show the "What's new" window again
 - `/fost version`
 
 ## Custom poke sound
